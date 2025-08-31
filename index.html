@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>volunteers</title>
+    <link rel="stylesheet" href="main.css">
+</head>
+<body>
+    <header>
+        <h1>Система управления волонтерской деятельностью</h1>
+    </header>
+
+    <main>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="events">Мероприятия</button>
+            <button class="tab-btn" data-tab="organizers">Организаторы</button>
+            <button class="tab-btn" data-tab="volunteers">Волонтеры</button>
+            <button class="tab-btn" data-tab="participation">Участие</button>
+        </div>
+
+        <div class="tab-content active" id="events-tab">
+            <h2>Мероприятия</h2>
+            <button class="add-btn" id="add-event-btn">Добавить новое мероприятие</button>
+            <div class="table-container">
+                <table id="events-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Название</th>
+                            <th>Описание</th>
+                            <th>Дата проведения</th>
+                            <th>Место проведения</th>
+                            <th>Максимальное число участников</th>
+                            <th>ID организатора</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="events-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="organizers-tab">
+            <h2>Организаторы</h2>
+            <button class="add-btn" id="add-organizer-btn">Добавить нового организатора</button>
+            <div class="table-container">
+                <table id="organizers-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Имя</th>
+                            <th>Email</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="organizers-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="volunteers-tab">
+            <h2>Волонтеры</h2>
+            <button class="add-btn" id="add-volunteer-btn">Добавить нового волонтера</button>
+            <div class="table-container">
+                <table id="volunteers-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Имя</th>
+                            <th>Email</th>
+                            <th>Телефон</th>
+                            <th>Дата регистрации</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="volunteers-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="participation-tab">
+            <h2>Участие</h2>
+            <button class="add-btn" id="add-participation-btn">Добавить участника</button>
+            <div class="table-container">
+                <table id="participation-table">
+                    <thead>
+                        <tr>
+                            <th>ID волонтера</th>
+                            <th>ID мероприятия</th>
+                            <th>Статус</th>
+                            <th>Присутствие</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="participation-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal for forms -->
+    <div class="modal" id="form-modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 id="modal-title">Add New Item</h2>
+            <form id="modal-form">
+                <!-- Fields will be added dynamically -->
+            </form>
+        </div>
+    </div>
+    <div class="chat-container">
+        <div class="chat-header" onclick="toggleChat()">
+            <span>Консультант "Волонтерам"</span>
+            <span class="chat-toggle">−</span>
+        </div>
+        <div class="chat-window" id="chatbox">
+            <p class="bot-message">🍃 Здравствуйте! Я Ваш консультант! Чем могу помочь?</p>
+        </div>
+        <div class="quick-questions">
+            <div class="quick-question" onclick="sendQuickQuestion('Какие есть волонтерские организации в городе Москва?')">Организации</div>
+            <div class="quick-question" onclick="sendQuickQuestion('Долго ли по времени длятся волонтерские мероприятия?')">Длительность</div>
+            <div class="quick-question" onclick="sendQuickQuestion('Как записаться на волонтерское мероприятие?')">Запись</div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="userInput" placeholder="Ваш вопрос..." autocomplete="off">
+            <button onclick="sendMessage()">Отправить</button>
+        </div>
+    </div>
+    <script>
+        const DEEPINFRA_API_KEY = "BXLBsZkO2GdXKmE0fUJfPjhRFZ6eSPI0";
+
+        function toggleChat() {
+            const chat = document.querySelector('.chat-container');
+            chat.classList.toggle('collapsed');
+        }
+
+        async function sendMessage() {
+            const userInput = document.getElementById('userInput').value;
+            if (!userInput) return;
+
+            // Добавление сообщения пользователя
+            const chatbox = document.getElementById('chatbox');
+            chatbox.innerHTML += `<p class="user-message">Вы: ${userInput}</p>`;
+            document.getElementById('userInput').value = '';
+            chatbox.scrollTop = chatbox.scrollHeight;
+
+            try {
+                const response = await fetch('https://api.deepinfra.com/v1/openai/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${DEEPINFRA_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8",
+                        messages: [
+                            {
+                                role: "system",
+                                content: "Ты консультант сайта с мероприятиями для волонтеров. К тебе обращаются с вопросами по поводу организации волонтерской деятельности в разных городах, в основном в Москве. Отвечай на вопросы вежливо и правдиво. На этом сайте есть возможность записаться волонтеру на разные мероприятия, и это бесплатно. Если будут спрашивать про предстоящие мероприятия, направляй на страницу с мероприятиями, там можно с ними ознакомиться."
+                            },
+                            {
+                                role: "user",
+                                content: userInput
+                            }
+                        ],
+                        temperature: 0.7
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Ошибка ${response.status}: ${await response.text()}`);
+                }
+
+                const data = await response.json();
+                const botReply = data.choices[0].message.content;
+                chatbox.innerHTML += `<p class="bot-message">Консультант: ${botReply}</p>`;
+                chatbox.scrollTop = chatbox.scrollHeight;
+            } catch (error) {
+                console.error('Ошибка:', error);
+                chatbox.innerHTML += `<p class="bot-message">Консультант: Извините, произошла ошибка. Попробуйте позже.</p>`;
+                chatbox.scrollTop = chatbox.scrollHeight;
+            }
+        }
+
+        // Отправка по Enter
+        document.getElementById('userInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Функция для быстрых вопросов
+        function sendQuickQuestion(question) {
+            document.getElementById('userInput').value = question;
+            sendMessage();
+        }
+    </script>
+    <script src="app.js"></script>
+</body>
+</html>
